@@ -13,11 +13,11 @@ namespace zvcr {
         bool found = false;
         time_t minDistance{};
 
-        for (const auto candidate : source) {
+        for (const auto &candidate : source) {
             const time_t candidateTimestamp = fn(candidate);
             const auto distance = std::abs(candidateTimestamp - compareToTimestamp);
 
-            if (!found || distance < minDistance) {
+            if (!found || distance < minDistance || (distance == minDistance && candidateTimestamp < closest)) {
                 found = true;
                 minDistance = distance;
                 closest = candidateTimestamp;
