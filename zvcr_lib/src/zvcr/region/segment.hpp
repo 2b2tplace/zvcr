@@ -4,6 +4,7 @@
 #include <zvcr/region/paletted_delta_data.hpp>
 #include <zvcr/region/segment_info.hpp>
 #include <zvcr/dimension.hpp>
+#include <cstdlib>
 
 namespace zvcr {
 
@@ -22,15 +23,30 @@ namespace zvcr {
         explicit DeltaSections(const size_t sectionCount): sectionCount(sectionCount) {}
 
         [[nodiscard]]
+        auto nearestSnapshotTimestamp(const time_t targetTimestamp) const -> result::Option<time_t> {
+            std::optional<time_t> pickedTimestamp;
+            for (size_t i = 0; i < sectionCount; ++i) {
+                if (sections[i].reverseDeltas.empty()) continue;
+
+                const auto candidate = findNearestTimestamp(sections[i].reverseDeltas, targetTimestamp);
+                if (!pickedTimestamp || std::abs(targetTimestamp - candidate) < std::abs(targetTimestamp - *pickedTimestamp)) pickedTimestamp = candidate;
+            }
+            return pickedTimestamp;
+        }
+
+        [[nodiscard]]
         auto snapshotFrom(const time_t timestamp) const -> result::Option<SegmentSnapshot> {
             SegmentSnapshot snapshots;
             snapshots.reserve(sectionCount);
 
+            const auto nearest = nearestSnapshotTimestamp(timestamp);
+            if (!nearest) return result::None;
+
             for (size_t i = 0; i < sectionCount; ++i) {
-                const auto &snapshot = sections[i].snapshotFrom(timestamp);
+                auto snapshot = sections[i].snapshotBefore(*nearest);
                 if (!snapshot) return result::None;
 
-                snapshots.push_back(*snapshot);
+                snapshots.push_back(std::move(*snapshot));
             }
             return snapshots;
         }
