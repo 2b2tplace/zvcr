@@ -317,7 +317,8 @@ namespace zvcr {
 
         [[nodiscard]]
         auto snapshotFrom(const time_t timestamp) const -> result::Option<UnpackedData<unpackedSize>> {
-            return snapshotBefore(findNearestTimestamp(reverseDeltas, timestamp));
+            const auto nearest = findNearestTimestamp(reverseDeltas, timestamp);
+            return nearest ? snapshotBefore(*nearest) : result::None;
         }
 
         [[nodiscard]]
