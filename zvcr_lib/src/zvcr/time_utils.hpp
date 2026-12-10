@@ -7,18 +7,16 @@
 namespace zvcr {
 
     template<std::ranges::input_range TimestampSource, typename TimestampMapFn>
-    auto findNearestTimestamp(const TimestampSource &source, const TimestampMapFn &fn,
-                              const time_t compareToTimestamp) -> time_t {
-        auto closest = compareToTimestamp;
-        bool found = false;
+    auto findNearestTimestamp(TimestampSource &&source, const TimestampMapFn &fn,
+                              const time_t compareToTimestamp) -> result::Option<time_t> {
+        result::Option<time_t> closest;
         time_t minDistance{};
 
-        for (const auto &candidate : source) {
+        for (auto &&candidate : source) {
             const time_t candidateTimestamp = fn(candidate);
             const auto distance = std::abs(candidateTimestamp - compareToTimestamp);
 
-            if (!found || distance < minDistance || (distance == minDistance && candidateTimestamp < closest)) {
-                found = true;
+            if (!closest || distance < minDistance || (distance == minDistance && candidateTimestamp < *closest)) {
                 minDistance = distance;
                 closest = candidateTimestamp;
             }
@@ -27,9 +25,9 @@ namespace zvcr {
     }
 
     template<std::ranges::input_range TimestampSource>
-    auto findNearestTimestamp(const TimestampSource &source, const time_t compareToTimestamp) -> time_t {
+    auto findNearestTimestamp(TimestampSource &&source, const time_t compareToTimestamp) -> result::Option<time_t> {
         return findNearestTimestamp(
-            source,
+            std::forward<TimestampSource>(source),
             [](const auto &snapshot) {
                 return snapshot.timestamp;
             },

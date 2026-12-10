@@ -24,14 +24,14 @@ namespace zvcr {
 
         [[nodiscard]]
         auto nearestSnapshotTimestamp(const time_t targetTimestamp) const -> result::Option<time_t> {
-            std::optional<time_t> pickedTimestamp;
-            for (size_t i = 0; i < sectionCount; ++i) {
-                if (sections[i].reverseDeltas.empty()) continue;
-
-                const auto candidate = findNearestTimestamp(sections[i].reverseDeltas, targetTimestamp);
-                if (!pickedTimestamp || std::abs(targetTimestamp - candidate) < std::abs(targetTimestamp - *pickedTimestamp)) pickedTimestamp = candidate;
-            }
-            return pickedTimestamp;
+            return findNearestTimestamp(
+                sections | std::views::take(sectionCount)
+                         | std::views::transform([](const auto &section) -> const auto& {
+                             return section.reverseDeltas;
+                         })
+                         | std::views::join,
+                targetTimestamp
+            );
         }
 
         [[nodiscard]]
@@ -94,6 +94,25 @@ namespace zvcr {
             biomeSections(sectionCount),
             info(SegmentStates{}),
             tileEntities({}) {}
+
+        [[nodiscard]]
+        auto nearestSnapshotTimestamp(const time_t targetTimestamp) const -> result::Option<time_t> {
+            const result::Option<time_t> candidates[] = {
+                blockSections.nearestSnapshotTimestamp(targetTimestamp),
+                biomeSections.nearestSnapshotTimestamp(targetTimestamp),
+                tileEntities.nearestSnapshotTimestamp(targetTimestamp),
+                // no reason to include SegmentInfo here for now ig
+            };
+            return findNearestTimestamp(
+                candidates | std::views::filter([](const auto &candidate) {
+                    return candidate.has_value();
+                }),
+                [](const auto &candidate) {
+                    return *candidate;
+                },
+                targetTimestamp
+            );
+        }
     };
 
     class Region {

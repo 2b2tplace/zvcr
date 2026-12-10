@@ -66,6 +66,9 @@ namespace zvcr {
         [[nodiscard]]
         auto snapshotFrom(time_t timestamp) const -> result::Option<TileEntityList>;
 
+        [[nodiscard]]
+        auto nearestSnapshotTimestamp(time_t targetTimestamp) const -> result::Option<time_t>;
+
         template<std::ranges::input_range TileEntitySource> requires std::ranges::sized_range<TileEntitySource>
         auto insertSnapshot(const time_t timestamp, const TileEntitySource &tileEntityListSnapshot) -> DeltaInsertionResult {
             const auto latestOpt = latestSnapshot();

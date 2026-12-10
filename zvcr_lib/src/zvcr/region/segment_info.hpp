@@ -44,6 +44,9 @@ namespace zvcr {
         auto snapshotFrom(time_t timestamp) const -> result::Option<SegmentState>;
 
         [[nodiscard]]
+        auto nearestSnapshotTimestamp(time_t targetTimestamp) const -> result::Option<time_t>;
+
+        [[nodiscard]]
         auto insertSnapshot(const SegmentState &newState) -> bool;
     };
 

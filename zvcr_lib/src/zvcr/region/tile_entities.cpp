@@ -73,6 +73,11 @@ namespace zvcr {
     }
 
     auto DeltaTileEntityData::snapshotFrom(const time_t timestamp) const -> result::Option<TileEntityList> {
-        return snapshotBefore(findNearestTimestamp(reverseDeltas, timestamp));
+        const auto nearest = nearestSnapshotTimestamp(timestamp);
+        return nearest ? snapshotBefore(*nearest) : result::None;
+    }
+
+    auto DeltaTileEntityData::nearestSnapshotTimestamp(const time_t targetTimestamp) const -> result::Option<time_t> {
+        return findNearestTimestamp(reverseDeltas, targetTimestamp);
     }
 }

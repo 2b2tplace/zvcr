@@ -33,7 +33,12 @@ namespace zvcr {
     }
 
     auto SegmentInfo::snapshotFrom(const time_t timestamp) const -> result::Option<SegmentState> {
-        return snapshotBefore(findNearestTimestamp(segmentStates, timestamp));
+        const auto nearest = nearestSnapshotTimestamp(timestamp);
+        return nearest ? snapshotBefore(*nearest) : result::None;
+    }
+
+    auto SegmentInfo::nearestSnapshotTimestamp(const time_t targetTimestamp) const -> result::Option<time_t> {
+        return findNearestTimestamp(segmentStates, targetTimestamp);
     }
 
     auto SegmentInfo::insertSnapshot(const SegmentState &newState) -> bool {
